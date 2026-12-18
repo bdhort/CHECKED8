@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>GOOFY HOCKEY — Arcade League</title>
+<style>
+:root{--navy:#111c2e;--gold:#ffd84d;--ice:#e9f8fc}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#101827;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+body{padding:12px;display:flex;justify-content:center}#app{width:min(1120px,100%);display:flex;flex-direction:column;gap:10px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}.logo{font-size:clamp(28px,5vw,48px);font-weight:1000;font-style:italic;letter-spacing:-2px;color:var(--gold);text-shadow:3px 3px #df5264,6px 6px #090f1b;line-height:1}.tag{font-size:10px;letter-spacing:2px;font-weight:900;color:#aebfd4;margin-top:6px}
+button,select{border:0;border-radius:12px;padding:12px 16px;font:900 14px system-ui;cursor:pointer;background:var(--gold);color:#172235;box-shadow:0 4px #b58d25}button.dark{background:#344963;color:white;box-shadow:0 4px #1b293d}button:active{transform:translateY(2px);box-shadow:0 2px #172235}
+.panel{background:linear-gradient(145deg,#243852,#172438);border:1px solid #49617f;border-radius:18px;padding:16px;box-shadow:0 12px 35px #0005}
+h2{font-size:17px;letter-spacing:1px;margin:0 0 12px}
+#teams{display:grid;grid-template-columns:1fr 1fr;gap:12px}.team{background:#111e30;border:1px solid #455e7c;border-radius:14px;text-align:center;padding:12px}.teamface{font-size:48px}.teamname{font-size:20px;font-weight:1000;margin:5px}.team select{width:100%;background:#2c405b;color:white;box-shadow:none;border:1px solid #536c8c}
+.menurow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;color:#bdcce0;font-size:11px;font-weight:800;letter-spacing:1px}
+#match{display:none}#hud{display:grid;grid-template-columns:1fr auto 1fr auto;align-items:center;gap:10px;padding:10px 14px;background:#0d1726;border:1px solid #425976;border-radius:14px 14px 0 0;font-weight:1000}
+.club{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(10px,1.8vw,15px)}#awayHud{text-align:right}#score{font-size:clamp(24px,4vw,34px);color:var(--gold);font-style:italic;white-space:nowrap}#time{font-size:17px;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:auto;display:block;aspect-ratio:16/9;background:#dff5fa;border:1px solid #516b88;border-top:0;border-radius:0 0 14px 14px;touch-action:none;outline:none}
+#toolbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:9px}.tips{font-size:11px;line-height:1.5;color:#aebfd4}.actions{display:flex;gap:7px}.actions button{font-size:12px;padding:10px 13px}
+#touch{display:none;grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,34px);gap:3px}.move{padding:2px!important;min-width:0;font-size:17px!important}.move:nth-child(1){grid-column:2}.move:nth-child(2){grid-column:1;grid-row:2}.move:nth-child(3){grid-column:2;grid-row:2}.move:nth-child(4){grid-column:3;grid-row:2}
+#status{text-align:center;color:#ffe27a;font-weight:900;font-size:12px;min-height:18px}
+@media(max-width:620px){body{padding:7px}#app{gap:8px}.panel{padding:11px}#hud{gap:5px;padding:8px}#toolbar{justify-content:center}.tips{width:100%;text-align:center}.actions{width:100%;justify-content:center}#touch{display:grid}.actions button{padding:9px 10px}}
+</style>
+</head>
+<body><div id="app">
+<header><div><div class="logo">GOOFY HOCKEY</div><div class="tag">THE ARCADE LEAGUE • BIG HEADS, BIG PLAYS</div></div><button id="exit" class="dark" style="display:none">MAIN MENU</button></header>
+<section id="menu" class="panel"><h2>CHOOSE YOUR CLUBS</h2>
+<div id="teams">
+<div class="team"><div style="font-size:10px;letter-spacing:2px;color:#9fb2cb;font-weight:900">HOME</div><div class="teamface" id="he">🤪</div><div class="teamname" id="hn">Puck Goblins</div><select id="home"></select></div>
+<div class="team"><div style="font-size:10px;letter-spacing:2px;color:#9fb2cb;font-weight:900">AWAY</div><div class="teamface" id="ae">🧟</div><div class="teamname" id="an">Zamboni Zombies</div><select id="away"></select></div></div>
+<div class="menurow"><span>3 ON 3 + GOALIES · FIRST TO 5 · 2 MINUTES</span><button id="start">START MATCH</button></div></section>
+<section id="match"><div id="hud"><div class="club" id="homeHud">PUCK GOBLINS</div><div id="score">0 – 0</div><div class="club" id="awayHud">ZAMBONI ZOMBIES</div><div id="time">2:00</div></div>
+<canvas id="ice" width="1000" height="562" tabindex="0"></canvas>
+<div id="toolbar"><div class="tips">MOVE: WASD / ARROWS · SHOOT: SPACE · PASS: E · SWITCH: Q<br>Teammates create passing lanes, cycle possession, defend, and shoot.</div>
+<div id="touch"><button class="move" data-dir="up">▲</button><button class="move" data-dir="left">◀</button><button class="move" data-dir="down">▼</button><button class="move" data-dir="right">▶</button></div>
+<div class="actions"><button class="dark" id="pass">PASS</button><button id="shoot">SHOOT</button><button class="dark" id="switch">SWITCH</button></div></div><div id="status">Take control and go to work!</div></section>
+</div>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),cv=$("ice"),cx=cv.getContext("2d"),W=1000,H=562;
+const clubs=[
+["Puck Goblins","🤪","#e84d58","#fff0db"],["Zamboni Zombies","🧟","#64ae78","#e4f4d9"],["Disco Yetis","🪩","#9272dc","#e9e0ff"],["Angry Pickles","🥒","#80ad42","#e8f2bf"],["Toilet Tornadoes","🚽","#43a9cf","#e1f8ff"],["Banana Slappers","🍌","#e6bd38","#fff0a7"],["Mullet Monsters","😎","#d46a98","#ffe0eb"],["Waffle Warriors","🧇","#ad774a","#f6dfc2"],["Space Hamsters","🐹","#6489db","#e1eaff"],["Trash Panda Express","🦝","#858e9c","#e8ebef"],["Screaming Turnips","😱","#a77bc6","#f1e4ff"],["The Meatballs","🍝","#cb6452","#ffe2d8"],["Goose Gang","🪿","#aab7c3","#f1f6fa"],["Slippery Sloths","🦥","#9b8067","#f1e2cc"],["Cosmic Cows","🐮","#54b8ae","#dcfffa"],["Cheese Wizards","🧀","#d1a32e","#fff0aa"]];
+clubs.forEach((t,i)=>{$("home").add(new Option(t[0],i));$("away").add(new Option(t[0],i))});$("away").value=1;
+function pick(){let h=clubs[+$("home").value],a=clubs[+$("away").value];$("he").textContent=h[1];$("hn").textContent=h[0];$("ae").textContent=a[1];$("an").textContent=a[0]}
+$("home").onchange=pick;$("away").onchange=pick;pick();
+let home,away,skaters=[],puck,score=[0,0],clock=120,active=0,playing=false,last=0,keys={},toast=0,flash=0;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),len=(x,y)=>Math.hypot(x,y),unit=(x,y)=>{let l=len(x,y)||1;return{x:x/l,y:y/l}},goalX=t=>t===0?955:45;
+function msg(s){$("status").textContent=s;toast=2.4}
+function makeGuy(team,role,x,y,id){
+ let style=id%6;return{x,y,vx:0,vy:0,team,role,id,number:[4,7,11,18,23,88][id%6],skin:["#e8b995","#c98e70","#f0c7a0","#a96f52"][id%4],hair:["quiff","mop","spikes","bald","mohawk","helmet"][style],head:rand(19,24),nose:rand(7,12),face:id%5,shirt:(team?away:home)[2],trim:(team?away:home)[3],aim:team?Math.PI:0,decision:rand(.25,.8),cool:0,roleLane: id%2?1:-1,stamina:1};
+}
+function setup(){skaters=[];for(let t=0;t<2;t++){let dir=t===0?1:-1;skaters.push(makeGuy(t,"wing",t?745:255,165,t*4),makeGuy(t,"center",t?650:350,280,t*4+1),makeGuy(t,"defense",t?825:175,400,t*4+2),makeGuy(t,"goalie",t?915:85,280,t*4+3))}
+ active=1;puck={x:500,y:281,vx:0,vy:0,carrier:null,lastTeam:-1,spin:0};}
+function start(){home=clubs[+$("home").value];away=clubs[+$("away").value];score=[0,0];clock=120;setup();$("homeHud").textContent=home[0].toUpperCase();$("awayHud").textContent=away[0].toUpperCase();$("score").textContent="0 – 0";$("time").textContent="2:00";$("menu").style.display="none";$("match").style.display="block";$("exit").style.display="block";playing=true;last=performance.now();msg("Faceoff! Move with WASD or the arrow buttons.");cv.focus();requestAnimationFrame(loop)}
+$("start").onclick=start;$("exit").onclick=()=>{playing=false;$("match").style.display="none";$("menu").style.display="block";$("exit").style.display="none"};
+function rink(){
+ cx.clearRect(0,0,W,H);cx.fillStyle="#13243a";cx.fillRect(0,0,W,H);
+ cx.save();cx.shadowColor="#0007";cx.shadowBlur=18;cx.shadowOffsetY=8;cx.fillStyle="#f4fcff";cx.beginPath();cx.roundRect(28,25,944,512,58);cx.fill();cx.restore();
+ cx.save();cx.beginPath();cx.roundRect(28,25,944,512,58);cx.clip();
+ let grad=cx.createLinearGradient(0,25,0,537);grad.addColorStop(0,"#d9f1f8");grad.addColorStop(.5,"#fbfeff");grad.addColorStop(1,"#d7eff7");cx.fillStyle=grad;cx.fillRect(28,25,944,512);
+ for(let x=45;x<970;x+=68){cx.fillStyle="#b6e4ee18";cx.fillRect(x,25,30,512)}
+ cx.strokeStyle="#d94f5e";cx.lineWidth=5;cx.strokeRect(28,25,944,512);
+ cx.strokeStyle="#428bc6";cx.lineWidth=5;cx.beginPath();cx.moveTo(300,25);cx.lineTo(300,537);cx.moveTo(700,25);cx.lineTo(700,537);cx.stroke();
+ cx.strokeStyle="#d94f5e";cx.lineWidth=4;cx.beginPath();cx.moveTo(500,25);cx.lineTo(500,537);cx.stroke();
+ cx.strokeStyle="#d94f5e";cx.lineWidth=3;for(let x of [185,815])for(let y of [150,412]){cx.beginPath();cx.arc(x,y,43,0,Math.PI*2);cx.stroke();cx.beginPath();cx.arc(x,y,4,0,7);cx.fillStyle="#d94f5e";cx.fill()}
+ cx.beginPath();cx.arc(500,281,68,0,7);cx.stroke();cx.beginPath();cx.arc(500,281,5,0,7);cx.fill();
+ // goal creases
+ for(let t=0;t<2;t++){let x=t?930:70;cx.fillStyle="#d95a6819";cx.beginPath();cx.arc(x,281,58,-Math.PI/2,Math.PI/2);cx.fill();cx.strokeStyle="#d94f5e";cx.lineWidth=3;cx.strokeRect(t?925:65,238,10,86)}
+ cx.restore();
+ cx.fillStyle="#182b42";cx.font="900 13px system-ui";cx.textAlign="center";cx.fillText(home[0].toUpperCase(),150,17);cx.fillText(away[0].toUpperCase(),850,17);
+}
+function drawStick(p){
+ // Full-length hockey stick, deliberately drawn in the foreground so it cannot disappear behind the skater.
+ cx.save();cx.translate(p.x,p.y+1);cx.rotate(p.aim);
+ cx.shadowColor="#0006";cx.shadowBlur=3;cx.lineCap="round";cx.lineJoin="round";
+ // shaft
+ let shaft=cx.createLinearGradient(0,-3,0,5);shaft.addColorStop(0,"#f3e3c5");shaft.addColorStop(.5,"#98714d");shaft.addColorStop(1,"#49382d");
+ cx.strokeStyle=shaft;cx.lineWidth=5;cx.beginPath();cx.moveTo(2,1);cx.lineTo(49,1);cx.stroke();
+ // taped grip
+ cx.strokeStyle="#202b3b";cx.lineWidth=7;cx.beginPath();cx.moveTo(2,1);cx.lineTo(10,1);cx.stroke();
+ // curved blade
+ cx.strokeStyle="#242a33";cx.lineWidth=7;cx.beginPath();cx.moveTo(48,1);cx.quadraticCurveTo(55,3,56,10);cx.lineTo(42,13);cx.stroke();
+ cx.strokeStyle="#d6dce4";cx.lineWidth=1.5;cx.beginPath();cx.moveTo(43,12);cx.lineTo(55,9);cx.stroke();
+ cx.restore();
+}
+function drawGuy(p){
+ cx.save();cx.translate(p.x,p.y);
+ // Ground shadow and skate boots
+ cx.fillStyle="#10253b35";cx.beginPath();cx.ellipse(0,20,31,11,0,0,7);cx.fill();
+ cx.fillStyle="#172232";cx.beginPath();cx.ellipse(-13,15,12,6,-.12,0,7);cx.ellipse(13,15,12,6,.12,0,7);cx.fill();
+ cx.strokeStyle="#c7d7e4";cx.lineWidth=2;cx.beginPath();cx.moveTo(-23,20);cx.lineTo(-3,20);cx.moveTo(3,20);cx.lineTo(23,20);cx.stroke();
+
+ // Neck and broad, powerful cartoon hockey build
+ let jersey=cx.createLinearGradient(-25,-18,24,20);jersey.addColorStop(0,p.trim);jersey.addColorStop(.22,p.shirt);jersey.addColorStop(.72,p.shirt);jersey.addColorStop(1,"#18283a");
+ cx.fillStyle=jersey;cx.beginPath();cx.moveTo(-10,-20);cx.lineTo(-20,-18);cx.quadraticCurveTo(-31,-13,-30,2);cx.lineTo(-23,16);cx.quadraticCurveTo(0,25,23,16);cx.lineTo(30,2);cx.quadraticCurveTo(31,-13,20,-18);cx.lineTo(10,-20);cx.closePath();cx.fill();
+ cx.fillStyle=p.trim;cx.beginPath();cx.moveTo(-27,-7);cx.lineTo(-20,-12);cx.lineTo(-15,1);cx.lineTo(-23,5);cx.fill();cx.beginPath();cx.moveTo(27,-7);cx.lineTo(20,-12);cx.lineTo(15,1);cx.lineTo(23,5);cx.fill();
+ cx.fillStyle="#f8f4e8";cx.fillRect(-22,5,44,4);
+ cx.fillStyle="#fff";cx.font="1000 12px system-ui";cx.textAlign="center";cx.fillText(p.number,0,15);
+ // Muscular arms and oversized gloves
+ cx.strokeStyle=jersey;cx.lineWidth=13;cx.lineCap="round";cx.beginPath();cx.moveTo(-21,-10);cx.quadraticCurveTo(-31,-3,-28,7);cx.moveTo(21,-10);cx.quadraticCurveTo(31,-3,28,7);cx.stroke();
+ cx.fillStyle="#1d293a";cx.beginPath();cx.ellipse(-28,8,8,7,-.2,0,7);cx.ellipse(28,8,8,7,.2,0,7);cx.fill();
+ cx.strokeStyle="#71869b";cx.lineWidth=1.5;cx.beginPath();cx.moveTo(-33,6);cx.lineTo(-24,10);cx.moveTo(24,10);cx.lineTo(33,6);cx.stroke();
+
+ // Big sculpted head with cheek/jaw silhouette and shaded skin
+ cx.fillStyle=p.skin;cx.fillRect(-7,-27,14,13);
+ let skin=cx.createRadialGradient(-9,-52,4,0,-39,39);skin.addColorStop(0,"#ffe0bd");skin.addColorStop(.62,p.skin);skin.addColorStop(1,"#98614e");
+ cx.fillStyle=skin;cx.beginPath();cx.moveTo(-25,-57);cx.quadraticCurveTo(-28,-80,-8,-82);cx.quadraticCurveTo(21,-88,27,-63);cx.lineTo(25,-39);cx.quadraticCurveTo(24,-19,7,-17);cx.quadraticCurveTo(-17,-15,-25,-34);cx.closePath();cx.fill();
+ // broad jaw and cheeks
+ cx.fillStyle="#00000010";cx.beginPath();cx.ellipse(-15,-35,9,12,-.3,0,7);cx.ellipse(15,-35,9,12,.3,0,7);cx.fill();
+ // Ears
+ cx.fillStyle=p.skin;cx.beginPath();cx.ellipse(-25,-47,6,10,-.2,0,7);cx.ellipse(25,-47,6,10,.2,0,7);cx.fill();
+ // eyebrows, eyes and pupils: expressive slightly mismatched cartoon face
+ cx.strokeStyle="#342323";cx.lineWidth=5;cx.lineCap="round";cx.beginPath();cx.moveTo(-19,-62);cx.quadraticCurveTo(-10,-69,-3,-62);cx.moveTo(4,-62);cx.quadraticCurveTo(14,-70,21,-60);cx.stroke();
+ cx.fillStyle="#fff";cx.beginPath();cx.ellipse(-11,-52,8,10,-.08,0,7);cx.ellipse(12,-52,8,10,.08,0,7);cx.fill();
+ cx.fillStyle="#342a28";cx.beginPath();cx.arc(-9,-51,3.8,0,7);cx.arc(14,-51,3.8,0,7);cx.fill();
+ cx.fillStyle="#fff";cx.beginPath();cx.arc(-10,-53,1.5,0,7);cx.arc(13,-53,1.5,0,7);cx.fill();
+ // Big goofy nose
+ let nose=cx.createRadialGradient(-2,-44,1,2,-39,15);nose.addColorStop(0,"#ffd0ac");nose.addColorStop(1,"#c17d67");
+ cx.fillStyle=nose;cx.beginPath();cx.moveTo(-5,-49);cx.quadraticCurveTo(12,-52,17,-39);cx.quadraticCurveTo(15,-31,2,-34);cx.quadraticCurveTo(-7,-37,-5,-49);cx.fill();
+ // mouth / smirk and chin
+ cx.strokeStyle="#743e3a";cx.lineWidth=3;cx.beginPath();
+ if(p.face%3===0){cx.moveTo(-11,-27);cx.quadraticCurveTo(0,-19,13,-29)}
+ else if(p.face%3===1){cx.ellipse(2,-27,7,5,0,0,7)}
+ else{cx.moveTo(-12,-29);cx.quadraticCurveTo(-2,-23,12,-30)}
+ cx.stroke();
+ cx.fillStyle="#fff";if(p.face%3===1){cx.fillRect(-3,-26,10,3)}
+ // Hair / helmet silhouette with unique variations
+ let hair=["#30232d","#55352a","#181d2b","#b14e37","#4d314a","#272c35"][p.id%6];cx.fillStyle=hair;
+ if(p.hair==="quiff"||p.hair==="mop"){cx.beginPath();cx.moveTo(-24,-64);cx.quadraticCurveTo(-24,-87,-7,-83);cx.quadraticCurveTo(0,-96,11,-82);cx.quadraticCurveTo(28,-83,24,-61);cx.quadraticCurveTo(10,-68,0,-63);cx.closePath();cx.fill()}
+ else if(p.hair==="spikes"||p.hair==="mohawk"){cx.beginPath();cx.moveTo(-23,-65);cx.lineTo(-19,-82);cx.lineTo(-9,-69);cx.lineTo(-3,-91);cx.lineTo(6,-69);cx.lineTo(16,-86);cx.lineTo(24,-62);cx.closePath();cx.fill()}
+ else if(p.hair==="helmet"){let hg=cx.createLinearGradient(0,-91,0,-58);hg.addColorStop(0,"#dceaf5");hg.addColorStop(.4,p.shirt);hg.addColorStop(1,"#1c2b43");cx.fillStyle=hg;cx.beginPath();cx.arc(0,-53,28,Math.PI,Math.PI*2);cx.lineTo(26,-53);cx.lineTo(-26,-53);cx.fill();cx.strokeStyle="#e7f4ff";cx.lineWidth=3;cx.beginPath();cx.moveTo(-22,-48);cx.lineTo(22,-48);cx.stroke()}
+ // Ear guard / cheek detail and jersey collar
+ cx.fillStyle=p.trim;cx.beginPath();cx.arc(-23,-43,4,0,7);cx.arc(23,-43,4,0,7);cx.fill();
+ cx.strokeStyle="#f8f2e8";cx.lineWidth=3;cx.beginPath();cx.arc(0,-17,10,Math.PI,Math.PI*2);cx.stroke();
+
+ // Draw stick LAST, across the foreground, so it is visibly held in the hands.
+ drawStick(p);
+ if(p.role==="goalie"){cx.fillStyle="#f8f7ee";cx.fillRect(-25,-3,15,25);cx.fillRect(10,-3,15,25);cx.strokeStyle=p.shirt;cx.lineWidth=3;cx.strokeRect(-25,-3,15,25);cx.strokeRect(10,-3,15,25)}
+ if(p===skaters[active]){cx.strokeStyle="#ffd84d";cx.lineWidth=3;cx.beginPath();cx.ellipse(0,0,38,46,0,0,7);cx.stroke();cx.fillStyle="#ffd84d";cx.font="1000 11px system-ui";cx.fillText("YOU",0,-100)}
+ cx.restore();
+}
+function drawPuck(){cx.save();cx.translate(puck.x,puck.y);cx.rotate(puck.spin);cx.fillStyle="#0004";cx.beginPath();cx.ellipse(3,6,13,8,0,0,7);cx.fill();cx.fillStyle="#161b24";cx.beginPath();cx.ellipse(0,0,12,7,0,0,7);cx.fill();cx.strokeStyle="#8794a2";cx.lineWidth=1.5;cx.stroke();cx.restore()}
+function move(p,tx,ty,speed,dt){let d=unit(tx-p.x,ty-p.y),wantX=d.x*speed,wantY=d.y*speed;let turn=clamp(dt*7,0,1);p.vx+=(wantX-p.vx)*turn;p.vy+=(wantY-p.vy)*turn;p.x+=p.vx*dt;p.y+=p.vy*dt;p.x=clamp(p.x,60,940);p.y=clamp(p.y,55,507);if(Math.hypot(p.vx,p.vy)>1)p.aim=Math.atan2(p.vy,p.vx)}
+function owns(p){return puck.carrier===p}
+function passTarget(p){return skaters.filter(q=>q.team===p.team&&q!==p&&q.role!=="goalie").map(q=>({q,score:Math.hypot(q.x-p.x,q.y-p.y)+Math.abs(q.y-281)*.13+(p.team===0?-q.x:q.x)*.12})).sort((a,b)=>a.score-b.score)[0]?.q}
+function passPuck(p,manual=false){if(!owns(p))return false;let target=passTarget(p);if(!target)return false;let v=unit(target.x-p.x,target.y-p.y);puck.carrier=null;puck.lastTeam=p.team;puck.x=p.x+v.x*25;puck.y=p.y+v.y*25;puck.vx=v.x*330;puck.vy=v.y*330;p.cool=.35;if(manual)msg("Perfect pass!");return true}
+function shootPuck(p,manual=false){if(!owns(p))return false;let gx=goalX(1-p.team),aimY=281+rand(-35,35),v=unit(gx-p.x,aimY-p.y);puck.carrier=null;puck.lastTeam=p.team;puck.x=p.x+v.x*26;puck.y=p.y+v.y*26;puck.vx=v.x*(manual?510:rand(390,470));puck.vy=v.y*(manual?510:rand(390,470));if(manual)msg("SNAPSHOT!");return true}
+function closest(team){return skaters.filter(p=>p.team===team&&p.role!=="goalie").sort((a,b)=>Math.hypot(a.x-puck.x,a.y-puck.y)-Math.hypot(b.x-puck.x,b.y-puck.y))[0]}
+function ai(p,dt){p.decision-=dt;p.cool=Math.max(0,p.cool-dt);let dir=p.team===0?1:-1,carrier=puck.carrier;
+ if(p.role==="goalie"){let gx=p.team===0?78:922;move(p,gx,clamp(puck.y,218,345),175,dt);return}
+ if(owns(p)){if(p.team===1&&p.decision<=0&&p.cool<=0){let goalDistance=Math.abs(goalX(0)-p.x),mate=passTarget(p);if(goalDistance<340&&Math.abs(p.y-281)<145&&Math.random()<.56){shootPuck(p);p.cool=1.1}else if(mate&&Math.random()<.52){passPuck(p);p.cool=1.0}p.decision=rand(.45,.9)}
+   if(p.team===0&&p!==skaters[active]&&p.decision<=0&&p.cool<=0){let mate=passTarget(p);if(Math.abs(goalX(1)-p.x)<280&&Math.random()<.35)shootPuck(p);else if(mate&&Math.random()<.3)passPuck(p);p.decision=.8}
+   if(p!==skaters[active]){let lane=p.id%2?145:415;move(p,clamp(p.x+dir*90,120,880),lane,205,dt)}return}
+ if(carrier&&carrier.team!==p.team){if(p.role==="defense")move(p,p.team===0?390:610,clamp(carrier.y,130,430),225,dt);else move(p,carrier.x-dir*30,carrier.y+(p.id%2?85:-85),215,dt);return}
+ // Teammates spread into three lanes instead of chasing the puck in a clump.
+ let lane=p.id%2?130:432;
+ if(p.role==="center"){let targetX=clamp(puck.x-dir*35,180,820);move(p,targetX,clamp(puck.y,150,410),225,dt)}
+ else if(p.role==="wing"){move(p,clamp(puck.x-dir*95,130,870),lane,205,dt)}
+ else{move(p,p.team===0?355:645,clamp(puck.y,140,420),190,dt)}
+}
+function userMove(dt){let p=skaters[active];if(!p||p.team!==0)return;let x=0,y=0;if(keys.left)x--;if(keys.right)x++;if(keys.up)y--;if(keys.down)y++;let mag=Math.hypot(x,y);if(mag){x/=mag;y/=mag;let accel=11;p.vx+=(x*265-p.vx)*Math.min(1,accel*dt);p.vy+=(y*265-p.vy)*Math.min(1,accel*dt);p.aim=Math.atan2(y,x)}else{p.vx*=Math.pow(.34,dt);p.vy*=Math.pow(.34,dt)}p.x=clamp(p.x+p.vx*dt,60,940);p.y=clamp(p.y+p.vy*dt,55,507)}
+function acquire(){if(puck.carrier)return;let near=skaters.filter(p=>p.role!=="goalie").map(p=>({p,d:Math.hypot(p.x-puck.x,p.y-puck.y)})).sort((a,b)=>a.d-b.d)[0];if(near&&near.d<31&&Math.hypot(puck.vx,puck.vy)<420){puck.carrier=near.p;puck.lastTeam=near.p.team;puck.vx=puck.vy=0}}
+function goal(team){score[team]++;$("score").textContent=score[0]+" – "+score[1];flash=1.2;msg("GOAL! "+(team===0?home[0]:away[0]).toUpperCase()+"!");setup();puck.x=500;puck.y=281}
+function physics(dt){
+ if(puck.carrier){let p=puck.carrier;let v=unit(Math.cos(p.aim),Math.sin(p.aim));puck.x=p.x+v.x*24;puck.y=p.y+v.y*24;puck.vx=p.vy=0}
+ else{
+  puck.x+=puck.vx*dt;puck.y+=puck.vy*dt;puck.vx*=Math.pow(.994,dt*60);puck.vy*=Math.pow(.994,dt*60);puck.spin+=Math.hypot(puck.vx,puck.vy)*dt*.06;
+  if(puck.y<39){puck.y=39;puck.vy=Math.abs(puck.vy)*.78}if(puck.y>523){puck.y=523;puck.vy=-Math.abs(puck.vy)*.78}
+  if(puck.x<48&&!(puck.y>225&&puck.y<337)){puck.x=48;puck.vx=Math.abs(puck.vx)*.78}if(puck.x>952&&!(puck.y>225&&puck.y<337)){puck.x=952;puck.vx=-Math.abs(puck.vx)*.78}
+  // goalie blocks shots and redirects rebounds
+  for(let g of skaters.filter(p=>p.role==="goalie")){if(Math.hypot(g.x-puck.x,g.y-puck.y)<27){puck.vx=(g.team===0?1:-1)*Math.max(5,Math.abs(puck.vx)*.7);puck.vy+=(puck.y-g.y)*.22;puck.x+=g.team===0?13:-13;msg("GOALIE SAVE!")}}
+  acquire();
+  if(puck.x<33&&puck.y>225&&puck.y<337)goal(1);if(puck.x>967&&puck.y>225&&puck.y<337)goal(0);
+ }
+ // skating collisions: separation and small momentum transfer
+ for(let i=0;i<skaters.length;i++)for(let j=i+1;j<skaters.length;j++){let a=skaters[i],b=skaters[j],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)||1;if(d<29){let push=(29-d)*.45;a.x-=dx/d*push;b.x+=dx/d*push;if(a.team!==b.team){a.vx-=dx/d*.35;b.vx+=dx/d*.35}}}
+}
+function pass(){if(!playing)return;let p=skaters[active];if(owns(p))passPuck(p,true);else msg("Get possession to make a pass.")}
+function shoot(){if(!playing)return;let p=skaters[active];if(owns(p))shootPuck(p,true);else msg("Skate onto the puck to shoot.")}
+function switchPlayer(){let list=skaters.filter(p=>p.team===0&&p.role!=="goalie");let current=list.indexOf(skaters[active]);let sorted=list.slice().sort((a,b)=>Math.hypot(a.x-puck.x,a.y-puck.y)-Math.hypot(b.x-puck.x,b.y-puck.y));let next=sorted.find(p=>p!==skaters[active]);active=skaters.indexOf(next||list[(current+1)%list.length]);msg("Player switched.")}
+function update(dt){if(!playing)return;clock-=dt;if(clock<=0||score[0]>=5||score[1]>=5){playing=false;clock=0;msg(score[0]===score[1]?"TIE GAME!":score[0]>score[1]?home[0].toUpperCase()+" WIN!":away[0].toUpperCase()+" WIN!");}
+ userMove(dt);for(let p of skaters)if(p!==skaters[active])ai(p,dt);physics(dt);if(toast>0)toast-=dt;if(flash>0)flash-=dt;$("time").textContent=Math.floor(clock/60)+":"+String(Math.floor(clock%60)).padStart(2,"0")}
+function render(){rink();skaters.slice().sort((a,b)=>a.y-b.y).forEach(drawGuy);drawPuck();if(flash>0){cx.fillStyle="#fff9";cx.fillRect(0,0,W,H);cx.fillStyle="#e34e60";cx.font="italic 1000 68px system-ui";cx.textAlign="center";cx.fillText("GOOOOAL!",500,290)}}
+function loop(now){let dt=Math.min((now-last)/1000,.04);last=now;update(dt);render();if(playing)requestAnimationFrame(loop)}
+function setDir(d,on){keys[d]=on}
+window.addEventListener("keydown",e=>{let k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="w"||k==="arrowup")keys.up=true;if(k==="s"||k==="arrowdown")keys.down=true;if(k==="a"||k==="arrowleft")keys.left=true;if(k==="d"||k==="arrowright")keys.right=true;if(k==="e")pass();if(k==="q")switchPlayer();if(k===" ")shoot()});
+window.addEventListener("keyup",e=>{let k=e.key.toLowerCase();if(k==="w"||k==="arrowup")keys.up=false;if(k==="s"||k==="arrowdown")keys.down=false;if(k==="a"||k==="arrowleft")keys.left=false;if(k==="d"||k==="arrowright")keys.right=false});
+document.querySelectorAll("[data-dir]").forEach(b=>{let d=b.dataset.dir;b.addEventListener("pointerdown",e=>{e.preventDefault();b.setPointerCapture(e.pointerId);setDir(d,true)});["pointerup","pointercancel","lostpointercapture"].forEach(ev=>b.addEventListener(ev,()=>setDir(d,false)))});
+$("pass").onclick=pass;$("shoot").onclick=shoot;$("switch").onclick=switchPlayer;
+render();
+})();
+</script></body></html>
